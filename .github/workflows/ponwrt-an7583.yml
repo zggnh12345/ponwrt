@@ -77,7 +77,7 @@ jobs:
             build-essential clang flex bison g++ gawk gcc-multilib g++-multilib \
             gettext git libncurses-dev libssl-dev rsync unzip zlib1g-dev file \
             wget curl cpio subversion swig libelf-dev bc quilt python3 python3-setuptools \
-            perl time ccache
+            perl time ccache patch zstd
           gcc --version | head -1
           nproc; free -g | head -2
 
@@ -89,6 +89,19 @@ jobs:
           restore-keys: |
             ccache-${{ inputs.target }}-${{ inputs.upstream_ref }}-
             ccache-${{ inputs.target }}-
+
+      - name: 安装 Node.js（构建 sing-box 面板 dashboard）
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: 启用 corepack / pnpm（按 zashboard packageManager 字段自动取版本）
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack install --global pnpm@11.20.0
+          pnpm --version
+          node --version
 
       - name: clone 上游源码（按需走加速镜像）
         id: clone
@@ -180,6 +193,27 @@ jobs:
 
           echo "--- 关键 feed 检查 ---"
           test -d feeds/pon_userspace/luci-app-onu || { echo "::error::feeds/pon_userspace/luci-app-onu 不存在，feed 源可能已变更"; ls feeds; exit 1; }
+
+      - name: 取回第三方 sing-box LuCI 面板并构建 dashboard
+        working-directory: orchestrator/src
+        env:
+          SINGBOX_PANEL_REF: v0.5.0
+        run: |
+          set -euo pipefail
+          mkdir -p package/custom
+          # 面板不在任何 feed 中，直接落到 package/custom/ 由 buildroot 枚举
+          git clone -q --depth 1 --branch "${SINGBOX_PANEL_REF}" \
+            https://github.com/lauyv/luci-app-sing-box.git package/custom/luci-app-sing-box
+          cd package/custom/luci-app-sing-box
+          # 上游 Makefile 仅在 LUCI_SING_BOX_VERSION 非空时设置 PKG_VERSION，此处显式注入
+          grep -q '^PKG_VERSION:=' Makefile || \
+            sed -i "s|^PKG_RELEASE:=1|PKG_VERSION:=${SINGBOX_PANEL_REF#v}\nPKG_RELEASE:=1|" Makefile
+          head -12 Makefile
+          # dashboard 不是预编译产物，必须现场构建（zashboard v3.22.0 + vite）
+          bash dashboard/build.sh
+          test -s htdocs/luci-static/sing-box/dashboard/index.html || {
+            echo "::error::dashboard/index.html 未生成"; exit 1; }
+          du -sh htdocs/luci-static/sing-box/dashboard
 
       - name: 生成 .config（底板 ⊗ 定制层）
         working-directory: orchestrator/src

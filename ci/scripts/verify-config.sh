@@ -35,6 +35,12 @@ FULL=(
   CONFIG_PACKAGE_kmod-nft-tproxy
   CONFIG_PACKAGE_kmod-nf-conntrack-bridge
   CONFIG_PACKAGE_kmod-tcp-bbr
+  CONFIG_PACKAGE_smartdns
+  CONFIG_PACKAGE_luci-app-smartdns
+  CONFIG_PACKAGE_luci-app-smartdns_INCLUDE_WebUI
+  CONFIG_PACKAGE_smartdns-ui
+  CONFIG_PACKAGE_sing-box
+  CONFIG_PACKAGE_luci-app-sing-box
 )
 FORBIDDEN=(
   CONFIG_PACKAGE_luci-app-pon
