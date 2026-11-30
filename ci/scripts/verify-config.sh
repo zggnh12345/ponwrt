@@ -35,6 +35,10 @@ FULL=(
   CONFIG_PACKAGE_kmod-nft-tproxy
   CONFIG_PACKAGE_kmod-nf-conntrack-bridge
   CONFIG_PACKAGE_kmod-tcp-bbr
+)
+# 定制层里显式要求 =y 的符号：一旦 defconfig 后 MISSING 即视为严重失误（曾发生：
+# 定制层文件未被 workflow 消费，6 个包全被裁掉，校验仍返回 0，白等 153 分钟编译）。
+CRITICAL_FULL=(
   CONFIG_PACKAGE_smartdns
   CONFIG_PACKAGE_luci-app-smartdns
   CONFIG_PACKAGE_luci-app-smartdns_INCLUDE_WebUI
@@ -49,7 +53,7 @@ FORBIDDEN=(
 )
 
 REQUIRED=("${CORE[@]}")
-[ "$PRESET" = "full" ] && REQUIRED+=("${FULL[@]}")
+[ "$PRESET" = "full" ] && REQUIRED+=("${FULL[@]}" "${CRITICAL_FULL[@]}")
 
 hard=0
 printf '%-52s %-9s %s\n' "SYMBOL" "STATE" "RESULT"
@@ -61,6 +65,7 @@ for s in "${REQUIRED[@]}"; do
     printf '%-52s %-9s %s\n' "$s" "-" "MISSING"
     case "$s" in
       CONFIG_PACKAGE_luci-app-onu|CONFIG_PACKAGE_luci-app-pon-status|CONFIG_PACKAGE_kmod-airoha-xpon|CONFIG_PACKAGE_airoha-ponctl) hard=1 ;;
+      CONFIG_PACKAGE_smartdns|CONFIG_PACKAGE_luci-app-smartdns|CONFIG_PACKAGE_luci-app-smartdns_INCLUDE_WebUI|CONFIG_PACKAGE_smartdns-ui|CONFIG_PACKAGE_sing-box|CONFIG_PACKAGE_luci-app-sing-box) hard=1 ;;
     esac
   fi
 done

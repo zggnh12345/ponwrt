@@ -223,13 +223,27 @@ jobs:
         run: |
           set -euo pipefail
           test -f "configs/${TARGET_PROFILE}.config" || { echo "::error::缺少 configs/${TARGET_PROFILE}.config"; ls configs | head -30; exit 1; }
+          LAYER_FILE="$CI_PATCH_DIR/layers/90-plugins-full.config"
           if [ "${PLUGIN_LAYER}" = "full" ]; then
+            test -f "$LAYER_FILE" || { echo "::error::定制层 $LAYER_FILE 缺失"; exit 1; }
+            # 注意：底板 configs/${TARGET_PROFILE}.config 里对 smartdns / sing-box 等有显式
+            # "# ... is not set"，且 kconfig.pl 的 "+" 语义是「前者优先」，所以定制层不能靠
+            # kconfig.pl 合并，必须后置追加：kconfig 读重复键以最后一条为准，才能翻转成 =y。
             ./scripts/kconfig.pl + "configs/${TARGET_PROFILE}.config" configs/release.config > .config
+            cat "$LAYER_FILE" >> .config
+            echo "[config] 已追加定制层 $LAYER_FILE ($(grep -c '=y$' "$LAYER_FILE" || true) 个 =y 符号)"
           else
             cp "configs/${TARGET_PROFILE}.config" .config
           fi
           wc -l .config
           grep -c '=y$' .config || true
+          # 生成即断言：追加后每一条定制 =y 必须原样出现在 .config 里，避免「层文件没被消费」
+          if [ "${PLUGIN_LAYER}" = "full" ]; then
+            grep -E '^CONFIG_[A-Za-z0-9_]+=y$' "$LAYER_FILE" | while read -r sym; do
+              grep -qx "$sym" .config || { echo "::error::定制层符号 $sym 未写入 .config"; exit 1; }
+            done
+            echo "[config] 定制层符号已全部落入 .config"
+          fi
 
       - name: make defconfig
         working-directory: orchestrator/src
