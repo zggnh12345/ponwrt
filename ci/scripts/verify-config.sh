@@ -22,14 +22,11 @@ CORE=(
 FULL=(
   CONFIG_PACKAGE_luci-app-airoha-npu
   CONFIG_PACKAGE_ponwrt-defaults
-  CONFIG_PACKAGE_luci-app-openclash
   CONFIG_PACKAGE_luci-proto-wireguard
   CONFIG_PACKAGE_wireguard-tools
   CONFIG_PACKAGE_kmod-wireguard
   CONFIG_PACKAGE_ddns-go
   CONFIG_PACKAGE_luci-app-ddns-go
-  CONFIG_PACKAGE_adguardhome
-  CONFIG_PACKAGE_luci-app-adguardhome
   CONFIG_PACKAGE_luci-app-upnp
   CONFIG_PACKAGE_kmod-nft-offload
   CONFIG_PACKAGE_kmod-nft-tproxy
@@ -50,6 +47,10 @@ FORBIDDEN=(
   CONFIG_PACKAGE_luci-app-pon
   CONFIG_PACKAGE_luci-app-ddns
   CONFIG_PACKAGE_ddns-scripts
+  # 本次定制明确移除：OpenClash 与 AdGuard Home 不得回潮
+  CONFIG_PACKAGE_luci-app-openclash
+  CONFIG_PACKAGE_adguardhome
+  CONFIG_PACKAGE_luci-app-adguardhome
 )
 
 REQUIRED=("${CORE[@]}")
